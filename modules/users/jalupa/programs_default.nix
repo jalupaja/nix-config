@@ -14,6 +14,7 @@
     tldr
     ripgrep-all
 		file
+    tmux
 		# simple-mtpfs # mount phone
     # https://github.com/NixOS/nixpkgs/issues/30506
   ];
