@@ -38,6 +38,7 @@
 
   virtualisation.docker.rootless.daemon.settings.features.cdi = true;
   services.xserver.videoDrivers = [ "nvidia" ];
+  environment.systemPackages = [ pkgs.nvtop ];
 
   hardware = {
     cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
