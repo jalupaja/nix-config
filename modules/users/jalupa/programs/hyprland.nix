@@ -63,7 +63,9 @@ in
         } } })
       end
 
-      hl.on("hyprland.start", function() hl.exec_cmd(${luaString (toString scripts.startup)}) end)
+      hl.on("hyprland.start", function()
+        ${builtins.concatStringsSep "\n        " (map (command: "hl.exec_cmd(${luaString command})") scripts.startup)}
+      end)
       hl.bind(mod .. " + return", hl.dsp.exec_cmd(terminal))
       hl.bind("CTRL + space", hl.dsp.exec_cmd(runprompt))
       hl.bind(mod .. " + SHIFT + L", hl.dsp.exec_cmd(${luaString (toString scripts.lock)}))
