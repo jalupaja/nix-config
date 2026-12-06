@@ -39,6 +39,7 @@
  # TODO remove
     nixpkgs.config.permittedInsecurePackages = [
       "libsoup-2.74.3"
+      "firefox-esr-140-bin-unwrapped-140.17.0esr" # Temporary Zotero dependency.
     ];
 
 	# Kernel
