@@ -15,7 +15,7 @@ imports = [ nixvim.homeModules.nixvim ];
 
 programs.nixvim = {
   enable = true;
-  nixpkgs.pkgs = pkgsStable;
+  # nixpkgs.pkgs = pkgsStable;
 
   defaultEditor = true;
     # TODO check
@@ -147,7 +147,7 @@ programs.nixvim = {
             installRustc = true;
             installCargo = true;
           };
-          ltex = { # ltex_plus
+          ltex_plus = {
             enable = true;
             settings = {
               language = "auto";
