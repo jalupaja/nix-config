@@ -2,8 +2,11 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, inputs, ... }:
 
+let
+  hyprlandPackages = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system};
+in
 {
   imports =
     [
@@ -16,8 +19,6 @@
       ./tailscale.nix
       ./openvpn.nix
       ./kvm.nix
-			# ./lemurs.nix
-			# ./lemurs2.nix
 		];
 
   nix = {
@@ -84,7 +85,6 @@ i18n.extraLocaleSettings = {
 #	services.xserver.enable = true;
 
 # Enable the KDE Plasma Desktop Environment.
-#	services.xserver.displayManager.sddm.enable = true;
 #	services.xserver.desktopManager.plasma5.enable = true;
 
 # Configure keymap in X11
@@ -109,18 +109,12 @@ services.pulseaudio.enable = false;
 security.rtkit.enable = true;
 # TODO
 security.pam.services.swaylock = {};
-security.pam.services.lemurs = {};
 security.pam.services.kwallet = {
   name = "kwallet";
   enableKwallet = true;
 };
 
-# dm.lemurs.enable = true;
-# services.lemurs = {
-# 	enable = false;
-# 	# x11.enable = true;
-# 	wayland.enable = true;
-# };
+services.displayManager.lemurs.enable = true;
 
 services.pipewire = {
   enable = true;
@@ -142,7 +136,7 @@ services.pipewire = {
 users.users.jalupa = {
   isNormalUser = true;
   description = "jalupa";
-  extraGroups = [ "jalupa" "networkmanager" "wheel" "video" "dialout" "adbusers" "libvirtd" ];
+  extraGroups = [ "jalupa" "networkmanager" "wheel" "video" "dialout" "adbusers" "libvirtd" "seat" ];
 };
 
 services.udev.extraRules = ''
@@ -150,7 +144,12 @@ services.udev.extraRules = ''
   '';
 
 # TODO move into home-manager (didn't work for me)
-programs.hyprland.enable = true;
+# Use the same Hyprland build for the login session and Home Manager plugins.
+programs.hyprland = {
+  enable = true;
+  package = hyprlandPackages.hyprland;
+  portalPackage = hyprlandPackages.xdg-desktop-portal-hyprland;
+};
 # programs.adb.enable = true;
 
 # Allow unfree packages

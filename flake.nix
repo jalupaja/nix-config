@@ -17,12 +17,6 @@
 
 		};
 
-		lemurs = {
-			# url = "github:coastalwhite/lemurs";
-			url = "github:NullCub3/lemurs/nixosmodule-old";
-			inputs.nixpkgs.follows = "nixpkgs";
-		};
-
     hyprsplit = {
 			url = "github:shezdy/hyprsplit";
 			inputs.hyprland.follows = "hyprland";
@@ -63,7 +57,6 @@
       nur,
       nixvim,
 			nix-alien,
-			lemurs,
       ...
     } @ inputs:
   let
@@ -82,7 +75,6 @@
 					./modules/all
 					./hardware/touch-notebook.nix
 					nur.modules.nixos.default
-					lemurs.nixosModules.default
 			];
 			specialArgs = {
 				nur = pkgs.nur;
