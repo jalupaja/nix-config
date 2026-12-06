@@ -25,5 +25,5 @@ in
 
   home.username = "jalupa";
   home.homeDirectory = "/home/jalupa";
-  home.stateVersion = "26.05"; # TODO should not be needed but is. is in all/default
+  home.stateVersion = "26.11"; # TODO should not be needed but is. is in all/default
 }
