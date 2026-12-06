@@ -3,7 +3,7 @@
   term = "wezterm";
   dmenu = "rofi -dmenu -i";
   app_runner = "rofi -show drun";
-  browser = "firefox -profile research";
+  browser = "firefox -P research";
   image = "pqiv";
   video = "mpv";
   pdf = "zathura";

@@ -1,5 +1,5 @@
 # EXTRA PROGRAMS
-{ pkgs, unfreePkgs, ... }:
+{ pkgs, unfreePkgs, globals, ... }:
 {
   home.packages = with pkgs; [
     brave # chromium based Browser
@@ -10,7 +10,7 @@
     keepassxc # password manager
     # bitwarden-desktop # password manager
     mullvad-vpn # vpn client
-    libreoffice # office
+    pkgs.${globals.docs} # office
     xournalpp # pdf viewer/annotator with pen drawing capabilities
     prusa-slicer # 3D printing slicer
     element-desktop # matrix client
