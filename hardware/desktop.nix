@@ -24,6 +24,12 @@
       options = [ "fmask=0077" "dmask=0077" ];
     };
 
+  fileSystems."/home/jalupa/Documents/ext" = {
+    device = "/dev/disk/by-uuid/f1de78f3-5471-4fa0-ae3b-cef1903a64e1";
+    fsType = "ext4";
+    options = [ "x-systemd.automount" "nofail" "ro" "nosuid" "nodev" ];
+  };
+
   swapDevices =
     [ { device = "/dev/disk/by-uuid/a74bda25-45a2-4901-a26a-9dbd2d0a9658"; }
     ];
