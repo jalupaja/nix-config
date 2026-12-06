@@ -1,89 +1,66 @@
 { pkgs, globals, ... }:
 {
   mount = pkgs.pkgs.writeShellScript "mount" ''
+    set -o pipefail
 
-DMENU="${globals.dmenu}"
+    jq() { ${pkgs.jq}/bin/jq "$@"; }
+    menu() { ${globals.dmenu} "$@"; }
 
-get_disks()
-{
-    get_parts | sed -n '/^.*[0-9]. *$/p' | sed -n '/^disk\s*/p' | awk '{print $2 " " $3}' | column -t
-}
+    get_devices() {
+        lsblk --json --list --exclude 7 --output TYPE,NAME,PKNAME,SIZE,FSTYPE,MOUNTPOINTS |
+            jq -r --arg action "$1" --arg disk "''${2-}" '
+                def mounted: any(.mountpoints[]?; . != null and . != "");
+                .blockdevices[]
+                | if $action == "disks" then
+                    select(.type == "disk") | [.name, .size] | @tsv
+                  else
+                    select(.type == "disk" or .type == "part")
+                    | select(.fstype != "swap")
+                    | if $action == "mount" then
+                        select(.fstype != null and .fstype != "" and (mounted | not))
+                        | [.name, .size] | @tsv
+                      elif $action == "eject" then
+                        select((.name == $disk or .pkname == $disk) and mounted)
+                        | .name
+                      else
+                        select(mounted) | [.name, .size, .mountpoints[0]] | @tsv
+                      end
+                  end
+            '
+    }
 
-get_parts()
-{
-    lsblk -e 7 -o TYPE,NAME,SIZE,MOUNTPOINTS -l | tail -n +2
-}
+    select_device() {
+        get_devices "$1" | column -t -s $'\t' | menu "$2" | awk 'NR == 1 {print $1}'
+    }
 
-get_mountable()
-{
-    get_parts | sed -n '/^.*[0-9]. *$/p' | sed -n '/^part\s*/p' | awk '{print $2 " " $4 " " $3}' | column -t
-}
+    eject_disk() {
+        local disk="$1" mounted_devices device
+        mounted_devices=$(get_devices eject "$disk") || return 1
+        if [ -n "$mounted_devices" ]; then
+            while IFS= read -r device; do
+                udisksctl unmount -b "/dev/$device" || return 1
+            done <<< "$mounted_devices"
+        fi
+        udisksctl power-off -b "/dev/$disk"
+    }
 
-get_unmountable()
-{
-    get_parts | sed '/^.*[0-9]. *$/d' | sed -n '/^part\s*/p' | awk '{print $2 " " $4 " " $3}' | column -t
-}
-
-mnt()
-{
-    udisksctl mount -b /dev/$1
-}
-
-umnt()
-{
-    udisksctl unmount -b /dev/$1
-}
-
-eject()
-{
-    udisksctl power-off -b /dev/$1
-}
-
-getopts "mue" flag
-case "''${flag}" in
-    e) # eject
-    to_ejec=$(get_disks | $DMENU " mount " | awk '{print $1}')
-
-	if [ -n "$to_ejec" ];
-	then
-        readarray -t to_umnt < <(get_unmountable | grep "^$to_ejec*" | awk '{print $1}')
-
-        for umnt in "''${to_umnt[@]}"
-        do
-            umnt "$umnt"
-        done
-
-	    eject "$(echo -e $to_ejec | awk '{print $1}')"
-	fi
-	if [ $? -ne 0 ];
-	then
-	    notify-send -a "umount" "Ejecting failed!"
-	fi
-	;;
-    u) # umount
-	to_umnt=$(get_unmountable | $DMENU " umount ")
-
-	if [ -n "$to_umnt" ];
-	then
-        umnt "$(echo -e $to_umnt | awk '{print $1}')"
-	fi
-	if [ $? -ne 0 ];
-	then
-	    notify-send -a "umount" "Unmounting failed!"
-	fi
-	;;
-    m | *) # default is mount
-	to_mnt=$(get_mountable | $DMENU " mount ")
-
-	if [ -n "$to_mnt" ];
-	then
-	    mnt "$(echo -e $to_mnt | awk '{print $1}')"
-	fi
-	if [ $? -ne 0 ];
-	then
-	    notify-send -a "mount" "Mounting failed!"
-	fi
-	;;
-esac
-'';
+    getopts "mue" flag
+    case "$flag" in
+        e)
+            device=$(select_device disks " eject ") || exit 0
+            [ -n "$device" ] || exit 0
+            eject_disk "$device" || notify-send -a "umount" "Ejecting failed!"
+            ;;
+        u)
+            device=$(select_device unmount " umount ") || exit 0
+            [ -n "$device" ] || exit 0
+            udisksctl unmount -b "/dev/$device" || notify-send -a "umount" "Unmounting failed!"
+            ;;
+        *)
+            device=$(select_device mount " mount ") || exit 0
+            [ -n "$device" ] || exit 0
+            udisksctl mount -b "/dev/$device" || notify-send -a "mount" "Mounting failed!"
+            ;;
+    esac
+  '';
 }
