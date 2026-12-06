@@ -1,278 +1,156 @@
 { pkgs, globals, ... }:
 {
-  volume = pkgs.pkgs.writeShellScript "volume" ''
-      DMENU="${globals.dmenu}"
+  volume = pkgs.writeShellScript "volume" ''
+    set -o pipefail
+    export LC_ALL=C
 
-      outputs=$(pactl list sinks | grep -E "device.profile.description|State" | sed 'N;s/\n/ /g' | sed 's/\s*State: \(\S*\)\s*device.* = "\(.*\)"/\2 (\1)/')
-      output_indexes=($(pactl list sinks short | awk '{print $1}'))
+    pactl() { ${pkgs.pulseaudio}/bin/pactl "$@"; }
+    jq() { ${pkgs.jq}/bin/jq "$@"; }
+    menu() { ${globals.dmenu} "$@"; }
 
-      inputs=$(pactl list sources | grep -E "Source #|device.profile.description|State|Active Port:" | sed 'N;N;N;s/\n/ /g' | grep "Active Port: \[In\]")
-      input_indexes=($(echo "$inputs" | awk '{print $2}' | grep -oP "\d+"))
-      inputs=$(echo "$inputs" | sed 's/.*State: \(\S*\)\s*device.* = "\(.*\)".*/\2 (\1)/')
-# TODO
-      active_inputs=($())
+    list_audio() {
+      pactl --format=json list "$1"
+    }
 
-      applications=$(pactl list sink-inputs | grep -E "media.name|Corked" | sed 'N;s/\n//g' | sed 's/\s*Corked: \(\S*\)\s*media.* = "\(.*\)"$/\2 (\1)/' | sed 's/no)$/RUNNING)/' | sed 's/yes)$/PAUSED)/')
-      application_indexes=($(pactl list sink-inputs | grep "Sink Input" | grep -oP "\d+$"))
-      active_sinks=($(pactl list sink-inputs | grep -E "Sink:|Corked:" | sed 'N;s/\n//g' | grep "Corked: no" | awk '{print $2}' | sort -u))
-
-      set_app_output () {
-# app-index, output
-	  pactl move-sink-input "$i" "$2"
+    get_volume() {
+      pactl "get-$1-volume" "$2" | {
+        read -r line || exit 1
+        if [[ "$line" =~ ([0-9]+%) ]]; then
+          printf '%s\n' "''${BASH_REMATCH[1]}"
+        else
+          exit 1
+        fi
       }
+    }
 
-  set_app_vol () {
-# app-index, vol
-      pactl set-sink-input-volume "$i" "$2%"
-  }
+    get_mute() {
+      local status
+      status=$(pactl "get-$1-mute" "$2") || return
+      case "$status" in
+        "Mute: yes") echo 1 ;;
+        "Mute: no") echo 0 ;;
+        *) return 1 ;;
+      esac
+    }
 
-  toggle_app () {
-# app-index
-      pactl set-sink-input-mute "$i" toggle
-  }
+    choose_target() {
+      local rows selection
+      rows=$(list_audio "$1" | jq -r --arg kind "$1" --arg default "$2" '
+        (if $default == "" then empty else [$default, "Default"] end),
+        (.[] |
+          select($kind != "sources" or (.monitor_source // "") == "") |
+          if $kind == "sink-inputs" then
+            [.index, ((.properties["media.name"] // .properties["application.name"] // "Stream \(.index)") +
+              (if .corked then " (PAUSED)" else " (RUNNING)" end))]
+          else
+            [(.name), ((.description // .name) + " (\(.state))")]
+          end)
+        | "\(.[0])\t\(.[1] | gsub("[[:cntrl:]]"; " "))"
+      ') || return 2
+      [[ -n "$rows" ]] || return 1
 
-  get_app_vol () {
-# app-index
-      pactl list sink-inputs | sed -n -e "/Sink Input #$1/,/Volume/ p" | grep -oP "\d+%" | head -n 1
-  }
+      local -a entries
+      mapfile -t entries <<< "$rows"
+      selection=$(printf '%s\n' "''${entries[@]#*$'\t'}" | menu -format i -no-custom) || return 1
+      [[ "$selection" =~ ^(0|[1-9][0-9]*)$ ]] || return 1
+      (( selection < ''${#entries[@]} )) || return 1
+      printf '%s\n' "''${entries[selection]%%$'\t'*}"
+    }
 
-  get_app_muted () {
-      muted=$(pactl list sink-inputs | sed -n -e "/Client: $1/,/Mute: / p" | grep "Mute: " | sed 's/.*Mute: //')
-	  if [ $muted = "yes" ]; then
-	      echo 1
-	  else
-	      echo 0
-		  fi
-  }
-
-  set_output_vol () {
-# output, volume
-      pactl set-sink-volume "$i" "$2%"
-  }
-
-  toggle_output () {
-# output
-      pactl set-sink-mute "$i" toggle
-  }
-
-  get_output_vol () {
-      pactl get-sink-volume "$1" | grep -oP "\d+%" | head -n 1
-  }
-
-  get_output_muted () {
-      if [ $(pactl get-sink-mute "$1" | sed 's/.* //') = "yes" ]; then
-	  echo 1
+    edit_volume() {
+      local kind=$1 target=$2 current value
+      if [[ "$kind" == sink-input ]]; then
+        current=$(list_audio sink-inputs | jq -er --arg id "$target" '
+          .[] | select((.index | tostring) == $id) |
+          .volume | to_entries | .[0].value.value_percent
+        ') || return
       else
-	  echo 0
-	      fi
-  }
+        current=$(get_volume "$kind" "$target") || return
+      fi
 
-  set_mic_vol () {
-# mic-index, vol
-      pactl set-source-volume "$i" "$2"
-  }
+      value=$(printf '%s\n' toggle 5 15 50 70 99 | menu -window-title " $current ") || return 0
+      case "$value" in
+        toggle) pactl "set-$kind-mute" "$target" toggle ;;
+        *)
+          [[ "$value" =~ ^[0-9]+%?$ ]] || return 0
+          pactl "set-$kind-volume" "$target" "''${value%%%}%"
+          ;;
+      esac
+    }
 
-  toggle_mic () {
-	# mic-index
-      pactl set-source-mute "$i" toggle
-  }
+    show_menu() {
+      local action target output
+      action=$(printf '%s\n' 'output volume' 'app volume' 'app output' 'mic volume' 'set default output' |
+        menu -no-custom) || return 0
+      case "$action" in
+        'output volume')
+          target=$(choose_target sinks @DEFAULT_SINK@) || return "$(($? - 1))"
+          edit_volume sink "$target"
+          ;;
+        'app volume'|'app output')
+          target=$(choose_target sink-inputs "") || return "$(($? - 1))"
+          if [[ "$action" == 'app volume' ]]; then
+            edit_volume sink-input "$target"
+          else
+            output=$(choose_target sinks @DEFAULT_SINK@) || return "$(($? - 1))"
+            if [[ "$output" == @DEFAULT_SINK@ ]]; then
+              output=$(pactl get-default-sink) || return
+            fi
+            pactl move-sink-input "$target" "$output"
+          fi
+          ;;
+        'mic volume')
+          target=$(choose_target sources @DEFAULT_SOURCE@) || return "$(($? - 1))"
+          edit_volume source "$target"
+          ;;
+        'set default output')
+          target=$(choose_target sinks "") || return "$(($? - 1))"
+          pactl set-default-sink "$target"
+          ;;
+      esac
+    }
 
-  get_mic_vol () {
-	#mic-index
-      pactl get-source-volume "$1" | grep -oP "\d+%" | head -n 1
-  }
+    case "$1" in
+      "") show_menu; exit $? ;;
+      -b) get_volume source @DEFAULT_SOURCE@; exit $? ;;
+      -c) get_mute source @DEFAULT_SOURCE@; exit $? ;;
+      -m) pactl set-source-mute @DEFAULT_SOURCE@ toggle; exit $? ;;
+      -l) pactl set-source-volume @DEFAULT_SOURCE@ -5%; exit $? ;;
+      -u) pactl set-source-volume @DEFAULT_SOURCE@ +5%; exit $? ;;
+      -s)
+        if [[ ! "$2" =~ ^[+-]?[0-9]+%?$ ]]; then
+          echo "Usage: volume -s PERCENT" >&2
+          exit 2
+        fi
+        ;;
+      -v|-a|-i|-d|-t) ;;
+      *) echo "Unknown volume option: $1" >&2; exit 2 ;;
+    esac
 
-  get_mic_muted () {
-      if [ $(pactl get-source-mute "$1" | sed 's/.* //') = "yes" ]; then
-	  echo 1
+    # Follow the outputs that are playing audio, falling back to the default.
+    active_sinks=$(list_audio sink-inputs |
+      jq -r '[.[] | select(.corked == false) | .sink] | unique[]') || exit 1
+    outputs=(@DEFAULT_SINK@)
+    if [[ -n "$active_sinks" ]]; then
+      mapfile -t outputs <<< "$active_sinks"
+    fi
+
+    case "$1" in
+      -v) get_volume sink "''${outputs[0]}"; exit $? ;;
+      -a) get_mute sink "''${outputs[0]}"; exit $? ;;
+      -i) change=+5% ;;
+      -d) change=-5% ;;
+      -s) change="''${2%%%}%" ;;
+    esac
+
+    result=0
+    for output in "''${outputs[@]}"; do
+      if [[ "$1" == -t ]]; then
+        pactl set-sink-mute "$output" toggle || result=$?
       else
-	  echo 0
-	      fi
-  }
-
-  get_output () {
-      index=$(echo -e "DEFAULT\n$outputs" | $DMENU -format 'i')
-
-	  if [ -z "$index" ]; then 
-	      output="" 
-		  elif (( "$index" < 0 )); then
-		  output=""
-		  elif [ "$index" = 0 ]; then
-		  output="@DEFAULT_SINK@"
-	  else
-	      output="''${output_indexes[$index - 1]}"
-		  fi
-		  echo "$output"
-  }
-
-  get_app () {
-      index=$(echo "$applications" | $DMENU -format 'i')
-
-	  if [ -z "$index" ]; then 
-	      app="" 
-		  elif (( "$index" < 0 )); then
-		  app=""
-	  else
-	      app="''${application_indexes[$index]}"
-		  fi
-		  echo "$app"
-  }
-
-  get_mic () {
-      index=$(echo -e "default\n$inputs" | $DMENU -format 'i')
-
-	  if [ -z "$index" ]; then 
-	      mic="" 
-		  elif (( "$index" < 0 )); then
-		  mic=""
-		  elif [ "$index" = 0 ]; then
-		  mic="@DEFAULT_SOURCE@"
-	  else
-	      mic="''${input_indexes[$index - 1]}"
-		  fi
-		  echo "$mic"
-  }
-
-  get_sel_vol () {
-# current volume
-      echo -e "toggle\n5\n15\n50\n70\n99" | $DMENU -window-title " $1 "
-  }
-
-# use currently playing output instead of default if there are any
-  if [ -z "$active_sinks" ]; then
-      output="@DEFAULT_SINK@"
-  else
-      output=("''${active_sinks[@]}")
-	  fi
-
-	  if [ -z "$active_inputs" ]; then
-	      input="@DEFAULT_SOURCE@"
-	  else
-	      input=("''${active_inputs[@]}")
-		  fi
-
-		  getopts "vacidtmlus:" flag
-    case "''${flag}" in
-# getters have undefined behaviour when playing on more then one output at once (always takes first index)
-		  v) #volume
-		      get_output_vol "''${output[0]}"
-		      ;;
-		  a) # volume active (muted)
-		      get_output_muted "''${output[0]}"
-		      ;;
-		  b) # mic volume
-		      get_mic_vol "''${input[0]}"
-		      ;;
-		  c) # check mic (muted)
-		      get_mic_muted "''${input[0]}"
-		      ;;
-
-		  i) #increase
-		      for i in "''${output[@]}"; do
-			  set_output_vol "$i" "+5"
-			      done
-			      ;;
-		  d) #decrease
-		      for i in "''${output[@]}"; do
-			  set_output_vol "$i" "-5"
-			      done
-			      ;;
-		  t) #toggle
-		      for i in "''${output[@]}"; do
-			  toggle_output "$i"
-			      done
-			      ;;
-		  m) #toggle mute
-		      for i in "''${input[@]}"; do
-			  toggle_mic "$i"
-			      done
-			      ;;
-		  l) #mic decrease
-		      for i in "''${input[@]}"; do
-			  set_mic_vol "$i" "-5"
-			      done
-			      ;;
-		  u) #mic increase
-		      for i in "''${input[@]}"; do
-			  set_mic_vol "$i" "-5"
-			      done
-			      ;;
-		  s) #set
-		      for i in "''${output[@]}"; do
-			  set_output_vol "$i" "$OPTARG"
-			      done
-			      ;;
-		  :)
-		      value=$(echo "$levels" | $DMENU -window-title " $current ")
-		      for i in "''${output[@]}"; do
-			  set_output_vol "$i" "$value"
-			      done
-			      ;;
-		  esac
-
-		      if [ "$flag" = "?" ]; then
-    case $(echo -e "output volume\napp volume\napp output\nmic volume\nset default output" | $DMENU) in 
-			  "output volume")
-			      output=$(get_output)
-			      if [ -z "$output" ]; then exit; fi
-				  vol=$(get_sel_vol $(get_output_vol "$output"))
-				      if [ -z "$vol" ]; then 
-					  exit
-					      elif [ "$vol" = "toggle" ]; then
-					      toggle_output "$output"
-				      else
-					  set_output_vol "$output" "$vol"
-					      fi
-					      ;;
-			  "app volume")
-			      app=$(get_app)
-			      if [ -z "$app" ]; then exit; fi
-				  vol=$(get_sel_vol $(get_app_vol "$app"))
-				      if [ -z "$vol" ]; then 
-					  exit
-					      elif [ "$vol" = "toggle" ]; then
-					      toggle_app "$output"
-				      else
-					  set_app_vol "$app" "$vol"
-					      fi
-					      ;;
-			  "app output")
-			      app=$(get_app)
-			      if [ -z "$app" ]; then exit; fi
-				  output=$(get_output)
-				      if [ -z "$output" ]; then exit; fi
-					  set_app_output "$app" "$output"
-					      ;;
-			  "mic volume")
-			      mic=$(get_mic)
-			      if [ -z "$mic" ]; then exit; fi
-				  vol=$(get_sel_vol $(get_mic_vol "$mic"))
-				      if [ -z "$vol" ]; then 
-					  exit
-					      elif [ "$vol" = "toggle" ]; then
-					      toggle_mic "$mic"
-				      else
-					  set_mic_vol "$mic" "$vol"
-					      fi
-					      ;;
-			  "set default output")
-			      list_arr=($(pactl list sinks | grep "Name: " | sed 's/.*Name: //'))
-			      search=$(pactl get-default-sink)
-			      index=""
-			      for i in "''${!list_arr[@]}"; do
-				  if [[ "''${list_arr[$i]}" = "''${search}" ]]; then
-				      index=$i
-					  break
-					  fi
-					  done
-					  if [ -z $index ]; then exit; fi
-					      output=$(get_output)
-						  if [ -z "$output" ]; then exit; fi
-						      pactl set-default-sink "$output"
-							  ;;
-			  *)
-			      ;;
-			  esac
-			      fi
-			      '';
+        pactl set-sink-volume "$output" "$change" || result=$?
+      fi
+    done
+    exit "$result"
+  '';
 }
