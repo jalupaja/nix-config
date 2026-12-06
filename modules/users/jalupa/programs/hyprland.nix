@@ -22,7 +22,12 @@ in
 
       hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
       hl.monitor({ output = "DP-1", mode = "preferred", position = "0x0", scale = 1 })
-      hl.monitor({ output = "desc:Samsung Electric Company S24F350 H4ZJ203739", mode = "preferred", position = "2560x0", scale = 1, transform = 1 })
+      local portrait_monitor = "desc:Samsung Electric Company S24F350 H4ZJ203739"
+      hl.monitor({ output = portrait_monitor, mode = "preferred", position = "2560x0", scale = 1, transform = 1 })
+      hl.workspace_rule({
+        workspace = "m[" .. portrait_monitor .. "]",
+        layout_opts = { direction = "down" },
+      })
 
       hl.config({
         input = {
