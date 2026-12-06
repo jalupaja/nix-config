@@ -95,8 +95,10 @@ in
       end
       hl.bind(mod .. " + period", hl.dsp.focus({ monitor = "+1" }))
       hl.bind(mod .. " + comma", hl.dsp.focus({ monitor = "-1" }))
-      hl.bind(mod .. " + SHIFT + period", hs.dsp.window.move({ workspace = "r+1", follow = false }))
-      hl.bind(mod .. " + SHIFT + comma", hs.dsp.window.move({ workspace = "r-1", follow = false }))
+      for _, modifier in ipairs({ mod, "CTRL" }) do
+        hl.bind(modifier .. " + SHIFT + period", hl.dsp.window.move({ monitor = "+1", follow = false }))
+        hl.bind(modifier .. " + SHIFT + comma", hl.dsp.window.move({ monitor = "-1", follow = false }))
+      end
       hl.bind(mod .. " + mouse_down", hs.dsp.focus({ workspace = "e+1" }))
       hl.bind(mod .. " + mouse_up", hs.dsp.focus({ workspace = "e-1" }))
       hl.bind(mod .. " + M", hl.dsp.window.fullscreen({ mode = "maximized" }))
