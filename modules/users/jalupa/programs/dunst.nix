@@ -1,4 +1,4 @@
-{ pkgs, theme, ... }:
+{ globals, theme, ... }:
 {
   services.dunst = {
     enable = true;
@@ -40,6 +40,20 @@
         frame_color = "#ff0000";
         timeout = 10;  
       };
+      terminal_timeout = {
+        appname = globals.term;
+        match_dbus_timeout = 0;
+        override_dbus_timeout = 3;
+      };
+    } // builtins.mapAttrs (_: filter: filter // {
+      frame_color = "#ffbf00";
+      override_dbus_timeout = 0;
+    }) {
+      terminal_timeout_approval_codex = { summary = "Approval requested:*"; };
+      terminal_timeout_approval_claude_summary = { summary = "Claude needs your permission*"; };
+      terminal_timeout_approval_claude_body = { body = "Claude needs your permission*"; };
+      terminal_timeout_approval_opencode_summary = { summary = "Permission needs input*"; };
+      terminal_timeout_approval_opencode_body = { body = "Permission needs input*"; };
     };
   };
 }
