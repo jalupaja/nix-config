@@ -136,7 +136,7 @@ services.pipewire = {
 users.users.jalupa = {
   isNormalUser = true;
   description = "jalupa";
-  extraGroups = [ "jalupa" "networkmanager" "wheel" "video" "dialout" "adbusers" "libvirtd" "seat" ];
+  extraGroups = [ "jalupa" "networkmanager" "wheel" "video" "audio" "dialout" "adbusers" "libvirtd" "seat" ];
 };
 
 services.udev.extraRules = ''
