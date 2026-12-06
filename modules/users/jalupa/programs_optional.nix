@@ -9,6 +9,7 @@
     jdk # java
     fastfetch
     yt-dlp
+    vial
   ];
   imports = [
 		# browser

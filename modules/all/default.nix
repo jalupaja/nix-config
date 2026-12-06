@@ -139,6 +139,7 @@ users.users.jalupa = {
   extraGroups = [ "jalupa" "networkmanager" "wheel" "video" "audio" "dialout" "adbusers" "libvirtd" "seat" ];
 };
 
+services.udev.packages = [ pkgs.vial ];
 services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="intel_backlight", MODE="0666", RUN+="${pkgs.coreutils}/bin/chmod a+w /sys/class/backlight/%k/brightness"
   '';
