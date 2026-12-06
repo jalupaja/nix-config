@@ -27,7 +27,7 @@
   fileSystems."/home/jalupa/Documents/ext" = {
     device = "/dev/disk/by-uuid/f1de78f3-5471-4fa0-ae3b-cef1903a64e1";
     fsType = "ext4";
-    options = [ "x-systemd.automount" "nofail" "ro" "nosuid" "nodev" ];
+    options = [ "x-systemd.automount" "nofail" "nosuid" "nodev" ];
   };
 
   swapDevices =
