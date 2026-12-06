@@ -150,6 +150,7 @@ programs.hyprland = {
   package = hyprlandPackages.hyprland;
   portalPackage = hyprlandPackages.xdg-desktop-portal-hyprland;
 };
+programs.dconf.enable = true;
 # programs.adb.enable = true;
 
 # Allow unfree packages
