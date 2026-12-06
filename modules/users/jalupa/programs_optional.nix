@@ -13,7 +13,7 @@
   ];
   imports = [
 		# browser
-    ./programs/firefox.nix
+    ./programs/firefox
 		# terminal emulators
     ./programs/alacritty.nix
     ./programs/wezterm.nix
