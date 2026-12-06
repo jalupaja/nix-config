@@ -30,6 +30,7 @@ in
       })
 
       hl.config({
+        binds = { movefocus_cycles_fullscreen = true },
         input = {
           kb_layout = "eu,de,us", kb_options = "caps:escape", follow_mouse = 2,
           touchpad = { natural_scroll = true, disable_while_typing = true, drag_lock = 1 },
