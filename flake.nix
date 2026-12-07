@@ -14,6 +14,7 @@
 			type = "git";
 			url = "https://github.com/hyprwm/Hyprland";
 			submodules = true;
+			shallow = true;
 
 		};
 
@@ -21,18 +22,10 @@
 			url = "github:shezdy/hyprsplit";
 			inputs.hyprland.follows = "hyprland";
     };
-    hyprgrass = {
-      url = "github:horriblename/hyprgrass";
-      inputs.hyprland.follows = "hyprland";
-    };
 		hypr-dynamic-cursors = {
 			url = "github:VirtCode/hypr-dynamic-cursors";
 			inputs.hyprland.follows = "hyprland"; # to make sure that the plugin is built for the correct version of hyprland
 		};
-    hyprland-plugins = {
-      url = "github:hyprwm/hyprland-plugins";
-      inputs.hyprland.follows = "hyprland";
-    };
     nixvim = {
      url = "github:nix-community/nixvim";
      # inputs.nixpkgs.follows = "nixpkgs";
@@ -51,8 +44,6 @@
       nixpkgs-stable,
       home-manager,
 			hyprsplit,
-      hyprgrass,
-      hyprland-plugins,
       hypr-dynamic-cursors,
       nur,
       nixvim,

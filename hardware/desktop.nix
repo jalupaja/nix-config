@@ -36,6 +36,15 @@
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 
+  nix = {
+    settings = {
+      max-jobs = 4;
+      cores = 5;
+      auto-optimise-store = false;
+    };
+    optimise.automatic = true;
+  };
+
   virtualisation.docker.rootless.daemon.settings.features.cdi = true;
   services.xserver.videoDrivers = [ "nvidia" ];
   environment.systemPackages = [ pkgs.nvtop ];

@@ -189,7 +189,6 @@ swapDevices = [{
   size = 16*1024; # 16 GiB
 }];
 
-nix.settings.auto-optimise-store = true;
 nix.gc = {
   automatic = true;
   persistent = true;

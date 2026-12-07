@@ -42,6 +42,12 @@
 		nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 		hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
+		nix.settings = {
+			max-jobs = "auto";
+			cores = 0;
+			auto-optimise-store = true;
+		};
+
 		systemd.services.modem-manager.enable = false; # use Broadband network
 
 # Efficiency settings
