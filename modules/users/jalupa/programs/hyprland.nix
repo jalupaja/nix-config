@@ -55,6 +55,11 @@ in
         ecosystem = { no_update_news = true },
       })
 
+      hl.window_rule({
+        match = { class = ".*" },
+        suppress_event = "maximize",
+      })
+
       hl.curve("myBezier", { type = "bezier", points = { {0.05, 0.09}, {0.1, 1.05} } })
       hl.animation({ leaf = "windows", enabled = true, speed = 7, bezier = "myBezier" })
       hl.animation({ leaf = "windowsOut", enabled = true, speed = 7, bezier = "default", style = "popin 80%" })
