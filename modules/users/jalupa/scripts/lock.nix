@@ -7,7 +7,7 @@
     --indicator \
     --indicator-radius 100 \
     --indicator-thickness 7 \
-    --effect-blur 7x10 \
+    --effect-blur 15x10 \
     --effect-vignette 0.5:0.5 \
     --ring-color ${theme.color_second} \
     --key-hl-color ${theme.color_second} \

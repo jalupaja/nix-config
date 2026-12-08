@@ -116,6 +116,7 @@ security.pam.services.kwallet = {
 };
 
 services.displayManager.lemurs.enable = true;
+# TODO
 # Lemurs 0.4.0 sets the seat after opening PAM; pam_systemd needs it earlier.
 # Remove this workaround when the packaged release includes the upstream fix.
 services.displayManager.lemurs.package = pkgs.lemurs.overrideAttrs (old: {
