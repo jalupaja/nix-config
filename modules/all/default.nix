@@ -116,6 +116,16 @@ security.pam.services.kwallet = {
 };
 
 services.displayManager.lemurs.enable = true;
+# Lemurs 0.4.0 sets the seat after opening PAM; pam_systemd needs it earlier.
+# Remove this workaround when the packaged release includes the upstream fix.
+services.displayManager.lemurs.package = pkgs.lemurs.overrideAttrs (old: {
+  postPatch = (old.postPatch or "") + ''
+    substituteInPlace src/main.rs \
+      --replace-fail '    let tty = config.tty;' "" \
+      --replace-fail '    set_seat_vars(&mut process_env, tty);' "" \
+      --replace-fail '    let auth_session = try_auth(username, password, &config.pam_service)?;' '    let tty = config.tty; set_seat_vars(&mut process_env, tty); let auth_session = try_auth(username, password, &config.pam_service)?;'
+  '';
+});
 
 services.pipewire = {
   enable = true;
