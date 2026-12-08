@@ -18,6 +18,7 @@ in
       ./nginx.nix
       ./tailscale.nix
       ./openvpn.nix
+      ./nym-vpn.nix
       ./kvm.nix
 		];
 
@@ -102,7 +103,7 @@ services.fwupd.enable = true;
 services.printing.enable = true;
 
 # Enable vpn client
-services.mullvad-vpn.enable = true;
+# services.mullvad-vpn.enable = true;
 
 # Enable sound with pipewire.
 services.pulseaudio.enable = false;

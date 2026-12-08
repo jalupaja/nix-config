@@ -9,6 +9,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nur.url = "github:nix-community/NUR";
+    nym-vpn.url = "github:crocuda/nym-vpn.nixos";
 
     hyprland = {
 			type = "git";

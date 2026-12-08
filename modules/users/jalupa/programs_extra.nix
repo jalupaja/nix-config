@@ -9,7 +9,7 @@
     tutanota-desktop # tuta email client
     keepassxc # password manager
     # bitwarden-desktop # password manager
-    mullvad-vpn # vpn client
+    # mullvad-vpn # vpn client
     pkgs.${globals.docs} # office
     xournalpp # pdf viewer/annotator with pen drawing capabilities
     prusa-slicer # 3D printing slicer
