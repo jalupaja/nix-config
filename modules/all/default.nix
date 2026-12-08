@@ -167,6 +167,17 @@ nixpkgs.config.allowUnfree = true;
 
 # List services that you want to enable:
 services.udisks2.enable = true; # automount service
+security.polkit.extraConfig = ''
+  polkit.addRule(function(action, subject) {
+    if (subject.user === "jalupa" && subject.local &&
+        action.lookup("drive.removable.bus") === "usb" &&
+        (action.id === "org.freedesktop.udisks2.filesystem-mount" ||
+         action.id === "org.freedesktop.udisks2.filesystem-mount-system" ||
+         action.id === "org.freedesktop.udisks2.filesystem-mount-other-seat")) {
+      return polkit.Result.YES;
+    }
+  });
+'';
 # Enable the OpenSSH daemon.
 # services.openssh.enable = true;
 
