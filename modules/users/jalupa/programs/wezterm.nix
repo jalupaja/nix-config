@@ -43,7 +43,7 @@
           },
         },
 
-        leader = { key = 'Space', mods = 'SHIFT', timeout_milliseconds = 1000 },
+        leader = { key = 't', mods = 'CTRL', timeout_milliseconds = 1000 },
 
         keys = {
           {
@@ -115,7 +115,7 @@
       }
 
       for i = 1, 9 do
-        -- ctrl + space + i -> Tab
+        -- Leader + number selects a tab.
         table.insert(config.keys, {
           key = tostring(i),
           mods = 'LEADER',
