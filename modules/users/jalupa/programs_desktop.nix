@@ -1,6 +1,31 @@
 # DESKTOP ENV PROGRAMS
-{ pkgs, ... }:
+{ pkgs, scripts, ... }:
 {
+  systemd.user.services = {
+    awww-daemon = {
+      Unit = {
+        Description = "awww wallpaper daemon";
+        PartOf = [ "hyprland-session.target" ];
+      };
+      Service.ExecStart = "${pkgs.awww}/bin/awww-daemon";
+    };
+
+    wallpaper = {
+      Unit = {
+        Description = "Apply saved wallpaper settings";
+        PartOf = [ "hyprland-session.target" ];
+        Requires = [ "awww-daemon.service" ];
+        After = [ "awww-daemon.service" ];
+      };
+      Service = {
+        Type = "exec";
+        ExecStart = "${scripts.wallpaper} --apply";
+        RemainAfterExit = true;
+      };
+      Install.WantedBy = [ "hyprland-session.target" ];
+    };
+  };
+
   home.packages = with pkgs; [
     grim
     grimblast
