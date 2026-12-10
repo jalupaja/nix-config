@@ -1,8 +1,9 @@
-{ theme, ... }:
+{ theme, pkgsStable, ... }:
 {
   # https://wezterm.org/copymode.html#key-assignments
   programs.wezterm = {
     enable = true;
+    package = pkgsStable.wezterm;
 
     extraConfig = ''
       local wezterm = require("wezterm")
