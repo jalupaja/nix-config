@@ -46,6 +46,7 @@
       term="${globals.term} start --cwd . 2&>/dev/null";
 			nix-shell="${pkgs.nix-output-monitor}/bin/nom-shell";
 			# mount_phone="${pkgs.simple-mtpfs}/bin/simple-mtpfs";
+      codex="node ~/Downloads/node_modules/\@openai/codex/bin/codex.js";
 
       # git stuff
       gita = "git add";

@@ -53,6 +53,7 @@
 			nix-shell="${pkgs.nix-output-monitor}/bin/nom-shell";
 			# mount_phone="${pkgs.simple-mtpfs}/bin/simple-mtpfs";
       sshlm="ssh user@192.168.178.149";
+      codex="node ~/Downloads/node_modules/\@openai/codex/bin/codex.js";
 
       # git stuff
       gita = "git add";
