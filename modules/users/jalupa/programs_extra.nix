@@ -2,6 +2,7 @@
 { pkgs, unfreePkgs, globals, ... }:
 {
   home.packages = with pkgs; [
+    moreutils # more base programs
     brave # chromium based Browser
 		mullvad-browser # privacy focues, firefox based Browser
     tor-browser # Tor Browser
