@@ -9,7 +9,13 @@ in
     systemd.enable = true;
     xwayland.enable = true;
     configType = "lua";
-    plugins = [ inputs.hypr-dynamic-cursors.packages.${pkgs.stdenv.hostPlatform.system}.hypr-dynamic-cursors ];
+    plugins = [
+      inputs.hypr-dynamic-cursors.packages.${pkgs.stdenv.hostPlatform.system}.hypr-dynamic-cursors
+      # inputs.scrolloverview.packages.${pkgs.stdenv.hostPlatform.system}.scrolloverview
+    ];
+      # hl.bind(mod .. " + G", function()
+        # hl.plugin.scrolloverview.overview("toggle")
+      # end)
 
     extraConfig = ''
       local hs = dofile(${luaString "${inputs.hyprsplit}/init.lua"})
@@ -90,8 +96,17 @@ in
       for key, direction in pairs(directions) do
         hl.bind(mod .. " + " .. key, hl.dsp.focus({ direction = direction }))
       end
+      -- hl.bind(mod .. " + " .. i, hs.dsp.focus({ workspace = i }))
+      -- don't jump to previous workspace when pressing "goto x", with x = current
       for i = 1, 9 do
-        hl.bind(mod .. " + " .. i, hs.dsp.focus({ workspace = i }))
+        local focus = hs.dsp.focus({ workspace = i })
+        hl.bind(mod .. " + " .. i, function()
+          local monitor = hl.get_active_monitor()
+          if monitor and monitor.active_workspace then
+            local target = tonumber(hs.get_workspace_string(tostring(i)))
+            if monitor.active_workspace.id ~= target then focus() end
+          end
+        end)
         hl.bind(mod .. " + SHIFT + " .. i, hs.dsp.window.move({ workspace = i, follow = false }))
       end
       for key, name in pairs({ space = "scratch", n = "social", b = "bitwarden" }) do
