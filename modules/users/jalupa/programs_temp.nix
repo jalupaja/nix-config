@@ -6,7 +6,7 @@
 
 		# Uni TMP
 		unfreePkgs.chatgpt
-		openfortivpn
+    eduvpn-client
     # zotero
     threema-desktop
     codex
