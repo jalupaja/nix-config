@@ -23,7 +23,7 @@
       umount="udisksctl unmount -b";
       # umount="sudo umount";
       grep="grep -i --colour=auto";
-			rg="rg -i";
+			rg="rg --no-ignore -i";
 
       # ll stuff
       ll = "ls -lh";
