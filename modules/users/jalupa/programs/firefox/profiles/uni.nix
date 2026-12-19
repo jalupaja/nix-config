@@ -1,6 +1,7 @@
 { addons, search }:
 {
   id = 2;
+  isDefault = true;
   extensions.packages = with addons; [
     vim-vixen
     ublock-origin

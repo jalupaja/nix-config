@@ -1,6 +1,6 @@
 { addons, search }:
 {
-  isDefault = true;
+  isDefault = false;
   id = 0;
   path = "research";
   extensions.packages = with addons; [
